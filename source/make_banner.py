@@ -1,4 +1,4 @@
-# Builds banner.svg from the three traditional portraits: cut out, given one print treatment, set above waves.
+# Builds banner.svg from the three traditional portraits: cut out, given one print treatment, for the top bar.
 import sys,math,base64,io
 import numpy as np
 from PIL import Image,ImageDraw,ImageFilter
@@ -26,13 +26,13 @@ def fig(k):
         h=Image.new("L",im.size,0); ImageDraw.Draw(h).polygon([((135+x/10-ox)*K,(85+y/10-oy)*K) for x,y in HEAD],fill=255)
         m=np.maximum(m,np.clip((np.asarray(h.filter(ImageFilter.GaussianBlur(2.2)),float)/255-.5)*2.5+.5,0,1)); face=nd.gaussian_filter(np.asarray(h,float)/255,5)
     a=np.asarray(im,float)/255; g=a@np.array([.3,.55,.15])
-    g=nd.gaussian_filter(g,{"dik":2.6,"tya":3.6,"shy":2.2}[k])
+    g=nd.gaussian_filter(g,{"dik":3.4,"tya":6,"shy":3.6}[k])
     lo,hi=np.percentile(g[m>.9],[1.5,97]); g=np.clip((g-lo)/(hi-lo),0,1)
-    big=nd.gaussian_filter(g,40); g=np.clip(g+.9*(g-nd.gaussian_filter(g,9))+.18*(.5-big),0,1)
+    big=nd.gaussian_filter(g,40); g=np.clip(g+.7*(g-nd.gaussian_filter(g,14))+.18*(.5-big),0,1)
     # gentle tone steps, like a lithograph
-    n=6; q=g*n; r=q-np.floor(q); g2=(np.floor(q)+np.clip((r-.5)*3+.5,0,1))/n; g=.55*g2+.45*g
+    n=6; q=g*n; r=q-np.floor(q); g2=(np.floor(q)+np.clip((r-.5)*3+.5,0,1))/n; g=.15*g2+.85*g
     if k=="shy":  # softer on the face: no tone steps, light sharpening, red-weighted so the beard shadow stays a shadow
-        f=nd.gaussian_filter(a@np.array([.5,.45,.05]),1.9); f=np.clip((f-.2)/.78,0,1)**1.75; f=np.clip(f+.9*(f-nd.gaussian_filter(f,9)),0,1); g=g*(1-face)+f*face
+        f=nd.gaussian_filter(a@np.array([.5,.45,.05]),2.6); f=np.clip((f-.2)/.78,0,1)**1.75; f=np.clip(f+.9*(f-nd.gaussian_filter(f,9)),0,1); g=g*(1-face)+f*face
     c=np.stack([np.interp(g,[s[0] for s in STOPS],[s[1][i] for s in STOPS]) for i in range(3)],-1)
     return Image.fromarray(np.dstack([c,m*255]).round().astype("uint8"))
 def wave(y,a,l,ph):
@@ -44,12 +44,11 @@ def place(k,cx,base,s):
     print(k,round(w),round(h),"x",round(cx-w/2),round(cx+w/2),"top",round(base-h),len(b.getvalue()))
     return f'<image x="{cx-w/2:.1f}" y="{base-h:.1f}" width="{w:.1f}" height="{h:.1f}" href="data:image/webp;base64,{base64.b64encode(b.getvalue()).decode()}"/>'
 back="".join(f'<path d="{wave(330-i*13,7+i*1.5,533,.5+i*.35)}" fill="none" stroke="{c}" stroke-width="{2.6-i*.3}"/>' for i,c in enumerate(["#dcae63","#e3bd80","#e9cb9b","#efd9b8","#f4e6d0"]))
-svg=f'''<svg xmlns="http://www.w3.org/2000/svg" viewBox="-1600 4 4800 416" role="img">
+svg=f'''<svg xmlns="http://www.w3.org/2000/svg" viewBox="306 12 962 372" role="img">
 <title>Muthuswami Dikshitar, Tyagaraja and Shyama Shastri, after traditional portraits</title>
-<circle cx="800" cy="350" r="296" fill="#fbead0"/><circle cx="800" cy="350" r="272" fill="none" stroke="#eccb95" stroke-width="2"/>{back}
+<circle cx="800" cy="350" r="296" fill="#fbead0"/><circle cx="800" cy="350" r="272" fill="none" stroke="#eccb95" stroke-width="2"/>
 {place("dik",498,386,1.24)}
 {place("shy",1118,388,1.09)}
 {place("tya",812,390,.80)}
-{fill(362,8,400,.6,"#f1d3a0")}{fill(376,8,320,2.2,"#dc9f35")}{fill(391,7,400,4.1,"#b9502f")}{fill(405,6,320,1,"#8c2f1b")}
 </svg>'''
 open(OUT,"w",encoding="utf8",newline="\n").write(svg)

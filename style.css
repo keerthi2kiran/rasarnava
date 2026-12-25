@@ -3,7 +3,7 @@
 /* The same colours as the Swara Sahitya site. */
 :root { --bg: #fbf8f3; --surface: #fff; --text: #2a211c; --muted: #75665c; --line: #e7ddd2; --accent: #8c2f1b; --accent-soft: #f6e9e4; --on-accent: #fff; color-scheme: light; }
 * { box-sizing: border-box; }
-html { scroll-behavior: smooth; }
+html { scroll-behavior: smooth; scroll-padding-top: 124px; }
 body { margin: 0; background: var(--bg); color: var(--text); font: 1.125rem/1.6 "Tiro Kannada", "Noto Serif Kannada", serif; overflow-wrap: break-word; }
 [lang="en"] { font-family: system-ui, "Segoe UI", Roboto, sans-serif; font-size: 1rem; }
 a { color: var(--accent); text-underline-offset: .2em; }
@@ -13,13 +13,12 @@ p { margin: 0 0 .5rem; }
 
 .bar, section, footer { padding-inline: max(20px, calc((100vw - 1180px) / 2)); }
 
-.bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 32px; padding-block: 16px; background: var(--surface); }
+/* The bar stays in view. */
+.bar { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; justify-content: space-between; gap: 8px 28px; padding-block: 8px 0; background: var(--surface); border-bottom: 1px solid var(--line); }
 h1 { margin: 0; }
-.logo { width: auto; height: 128px; }
-/* The drawing is very wide, so each screen crops empty sea and keeps the three figures. */
-.banner { background: var(--surface); }
-.banner img { width: 100%; height: min(300px, max(18vw, min(40vw, 230px))); object-fit: cover; object-position: center bottom; }
-nav { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 28px; }
+.logo { width: auto; height: 96px; margin-bottom: 8px; }
+.trinity { flex: none; width: auto; height: 104px; align-self: flex-end; }
+nav { display: flex; white-space: nowrap; align-items: baseline; gap: 0 22px; }
 nav a { padding: 10px 0; text-decoration: none; }
 nav a:hover { text-decoration: underline; }
 
@@ -38,21 +37,54 @@ h2 span { display: block; margin-top: 4px; font-size: 1.125rem !important; color
 #paatha { padding-top: 0; }
 
 .band { background: var(--accent-soft); }
-form { display: flex; gap: 8px; margin: 20px 0 8px; }
-input { flex: 1; min-width: 0; min-height: 48px; padding: 8px 14px; border: 1px solid var(--muted); border-radius: 8px; background: var(--surface); color: var(--text); font: inherit; }
-input::placeholder { color: var(--muted); opacity: 1; }
-button { min-height: 48px; padding: 11px 22px; border: 0; border-radius: 8px; background: var(--accent); color: var(--on-accent); font: 600 1rem/1.6 system-ui, "Segoe UI", Roboto, sans-serif; cursor: pointer; }
-button:hover { background: var(--text); color: var(--bg); }
+.totals, #sea-legend, .books { margin: 0; padding: 0; list-style: none; }
+.totals { display: flex; flex-wrap: wrap; gap: 12px 48px; margin: 36px 0 32px; }
+.totals a { color: var(--text); text-decoration: none; }
+.totals strong { display: block; color: var(--accent); font-size: clamp(2.1rem, 4.2vw, 3.25rem); font-weight: 400; line-height: 1.15; }
+.totals span { display: block; color: var(--muted); }
+.totals a:hover, .books a:hover b, #sea-legend a:hover b { text-decoration: underline; }
+#sea-views { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 20px; }
+#sea-views button { min-height: 44px; padding: 6px 16px; border: 1px solid var(--accent); border-radius: 8px; background: none; color: var(--accent); font: inherit; cursor: pointer; }
+#sea-views button span { font-size: .875rem; }
+#sea-views button[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); }
+#sea { position: relative; }
+canvas { display: block; width: 100%; cursor: pointer; }
+#sea-tip { position: absolute; z-index: 2; max-width: min(300px, 90%); padding: 8px 12px; border-radius: 8px; background: var(--text); color: #fff; line-height: 1.4; text-decoration: none; }
+#sea-tip b, #sea-tip span { display: block; font-weight: 400; }
+#sea-tip b { font-size: 1.125rem; }
+#sea-tip span { font-size: .9375rem; color: #e7ddd2; }
+@media (hover: hover) { #sea-tip { pointer-events: none; } }
+[hidden] { display: none !important; }
+#sea-legend { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 16px 20px; margin-top: 20px; }
+#sea-legend a, #sea-legend div { position: relative; display: block; padding-left: 22px; color: var(--text); text-decoration: none; }
+#sea-legend i { position: absolute; left: 0; top: .55em; width: 13px; height: 13px; border-radius: 50%; }
+#sea-legend strong { display: block; font-size: 1.5rem; font-weight: 400; line-height: 1.3; }
+#sea-legend b, .books b { display: block; font-weight: 400; line-height: 1.4; }
+#sea-legend span, .books span { display: block; color: var(--muted); font-size: .9375rem; line-height: 1.4; }
+.hint { margin: 20px 0 0; color: var(--muted); }
+h3 { margin: 40px 0 16px; font-size: 1.375rem; font-weight: 400; }
+h3 span { margin-left: 8px; color: var(--muted); }
+.books { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 20px 24px; }
+.books a { display: block; height: 100%; padding-top: 12px; border-top: 2px solid var(--accent); color: var(--text); text-decoration: none; }
+.books strong { display: block; color: var(--accent); font-size: 1.875rem; font-weight: 400; line-height: 1.3; }
 
 footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 24px; padding-block: 28px; background: var(--surface); border-top: 1px solid var(--line); }
 footer p { margin: 0; }
 footer .credit { flex-basis: 100%; font-size: .875rem; color: var(--muted); }
 
+/* Not enough width for one row: logo and portraits above, links below. Only the links stay in view. */
+@media (max-width: 1080px) {
+  html { scroll-padding-top: 60px; }
+  .bar { top: -89px; flex-wrap: wrap; gap: 0 16px; }
+  .logo { height: 76px; margin-bottom: 4px; }
+  .trinity { height: 80px; }
+  nav { flex: none; width: calc(100% + 40px); gap: 0 22px; margin-inline: -20px; padding-inline: 20px; overflow-x: auto; border-top: 1px solid var(--line); scrollbar-width: none; }
+}
 @media (max-width: 760px) {
-  .logo { height: 104px; }
-  nav { gap: 0 20px; }
+  nav { gap: 0 18px; font-size: 1rem; }
   .intro { grid-template-columns: minmax(0, 1fr); }
   .films { grid-template-columns: minmax(0, 1fr); }
+  .totals { display: grid; grid-template-columns: 1fr 1fr; gap: 20px 16px; }
+  #sea-legend, .books { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
-@media (max-width: 420px) { form { flex-wrap: wrap; } input { flex-basis: 100%; } }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
