@@ -34,6 +34,8 @@ h2 span { display: block; margin-top: 4px; font-size: 1.125rem !important; color
 .films b { color: var(--accent); display: block; font-size: 1.25rem; font-weight: 400; line-height: 1.4; }
 .films span { color: var(--muted); }
 .films a:hover b { text-decoration: underline; }
+/* The last tile of a swiped row; wider screens have the link beside the heading instead. */
+.end { display: none; }
 #paatha, #gaanayaana { padding-top: 0; }
 
 .band { background: var(--accent-soft); }
@@ -88,6 +90,9 @@ footer .credit { flex-basis: 100%; font-size: .875rem; color: var(--muted); }
     overflow-x: auto; scroll-snap-type: x proximity; scroll-padding-inline: 20px; overscroll-behavior-x: contain; scrollbar-width: none; }
   .films::-webkit-scrollbar { display: none; }
   .films li { scroll-snap-align: start; }
+  .films .end { display: block; }
+  .end a { display: flex; flex-direction: column; align-items: center; justify-content: center; aspect-ratio: 16 / 9; padding: 10px; border: 1px solid var(--accent); border-radius: 4px; background: var(--accent-soft); text-align: center; }
+  .end i { display: grid; place-items: center; width: 40px; height: 40px; margin-bottom: 6px; padding-bottom: 4px; border-radius: 50%; background: var(--accent); color: var(--on-accent); font: 1.75rem/1 system-ui, sans-serif; }
   .films b { font-size: 1.125rem; }
   .films span { display: block; font-size: .9375rem; line-height: 1.4; }
   section { padding-block: 28px; }
