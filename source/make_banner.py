@@ -45,7 +45,7 @@ def wave(y,a,l,ph):
 fill=lambda y,a,l,ph,c:f'<path d="{wave(y,a,l,ph)} L3200 440 L-1600 440Z" fill="{c}"/>'
 def place(k,cx,base,s):
     i=fig(k); w,h=i.width/K*s,i.height/K*s; b=io.BytesIO()
-    t=i.resize((round(w*2),round(h*2)),Image.LANCZOS); t.save(b,"WEBP",quality=86,method=6); i.save(f"{SRC}/../cut_{k}.png")
+    t=i.resize((round(w*2),round(h*2)),Image.LANCZOS); t.save(b,"WEBP",quality=86,method=6)
     print(k,round(w),round(h),"x",round(cx-w/2),round(cx+w/2),"top",round(base-h),len(b.getvalue()))
     return f'<image x="{cx-w/2:.1f}" y="{base-h:.1f}" width="{w:.1f}" height="{h:.1f}" href="data:image/webp;base64,{base64.b64encode(b.getvalue()).decode()}"/>'
 back="".join(f'<path d="{wave(330-i*13,7+i*1.5,533,.5+i*.35)}" fill="none" stroke="{c}" stroke-width="{2.6-i*.3}"/>' for i,c in enumerate(["#dcae63","#e3bd80","#e9cb9b","#efd9b8","#f4e6d0"]))
