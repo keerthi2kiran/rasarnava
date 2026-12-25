@@ -34,7 +34,7 @@ h2 span { display: block; margin-top: 4px; font-size: 1.125rem !important; color
 .films b { color: var(--accent); display: block; font-size: 1.25rem; font-weight: 400; line-height: 1.4; }
 .films span { color: var(--muted); }
 .films a:hover b { text-decoration: underline; }
-#paatha { padding-top: 0; }
+#paatha, #gaanayaana { padding-top: 0; }
 
 .band { background: var(--accent-soft); }
 .totals, #sea-legend, .books { margin: 0; padding: 0; list-style: none; }
@@ -73,7 +73,7 @@ footer p { margin: 0; }
 footer .credit { flex-basis: 100%; font-size: .875rem; color: var(--muted); }
 
 /* Not enough width for one row: logo and portraits above, links below. Only the links stay in view. */
-@media (max-width: 1080px) {
+@media (max-width: 1220px) {
   html { scroll-padding-top: 60px; }
   .bar { top: -89px; flex-wrap: wrap; gap: 0 16px; }
   .logo { height: 76px; margin-bottom: 4px; }
