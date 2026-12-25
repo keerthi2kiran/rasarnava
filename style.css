@@ -16,8 +16,12 @@ p { margin: 0 0 .5rem; }
 /* The bar stays in view. */
 .bar { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; justify-content: space-between; gap: 8px 28px; padding-block: 8px 0; background: var(--surface); border-bottom: 1px solid var(--line); }
 h1 { margin: 0; }
-.logo { width: auto; height: 96px; margin-bottom: 8px; }
-.trinity { flex: none; width: auto; height: 104px; align-self: flex-end; }
+.logo { width: auto; height: 96px; margin-bottom: 8px; background: var(--surface); box-shadow: 0 0 0 5px var(--surface); }
+/* Seven strings run along the bar as waves: in front of the sun, behind everything else. */
+.bar::before { content: ""; position: absolute; z-index: -1; inset: auto 0 0; height: 58px; background: url("img/strings.svg") center bottom / auto 58px repeat-x; }
+.trinity { position: relative; flex: none; height: 104px; align-self: flex-end; overflow: hidden; }
+.trinity img { width: auto; height: 100%; }
+.trinity::before { content: ""; position: absolute; z-index: -2; left: 20.6%; top: 11.3%; width: 61.5%; aspect-ratio: 1; border-radius: 50%; background: radial-gradient(closest-side, #fbead0 91%, #eccb95 91.6% 92.4%, #fbead0 93%); }
 nav { display: flex; white-space: nowrap; align-items: baseline; gap: 0 22px; }
 nav a { padding: 10px 0; text-decoration: none; }
 nav a:hover { text-decoration: underline; }
@@ -74,12 +78,15 @@ footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8p
 footer p { margin: 0; }
 footer .credit { flex-basis: 100%; font-size: .875rem; color: var(--muted); }
 
+/* In one row, the links sit above the strings. */
+@media (min-width: 1221px) { .bar nav { align-self: flex-start; padding-top: 2px; } }
 /* Not enough width for one row: logo and portraits above, links below. Only the links stay in view. */
 @media (max-width: 1220px) {
   html { scroll-padding-top: 60px; }
   .bar { top: -89px; flex-wrap: wrap; gap: 0 16px; }
   .logo { height: 76px; margin-bottom: 4px; }
   .trinity { height: 80px; }
+  .bar::before { bottom: 50px; height: 44px; background-size: auto 44px; }
   nav { flex: none; width: calc(100% + 40px); gap: 0 22px; margin-inline: -20px; padding-inline: 20px; overflow-x: auto; border-top: 1px solid var(--line); scrollbar-width: none; }
 }
 @media (max-width: 760px) {
