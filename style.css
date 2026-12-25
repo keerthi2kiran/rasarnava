@@ -61,13 +61,13 @@ h2 span { display: block; margin-top: 4px; font-size: 1.125rem !important; color
 canvas { display: block; width: 100%; }
 /* A finger moves up and down to scroll, and sideways to look through the dots. */
 #sea canvas { cursor: pointer; touch-action: pan-y; }
-#sea-tip { touch-action: pan-y; -webkit-touch-callout: none; user-select: none; position: absolute; z-index: 2; max-width: min(300px, 90%); padding: 8px 12px; border-radius: 8px; background: var(--text); color: #fff; line-height: 1.4; text-decoration: none; }
+#sea-tip { touch-action: pan-y; -webkit-touch-callout: none; user-select: none; position: absolute; z-index: 2; width: max-content; max-width: min(300px, 90%); padding: 8px 12px; border-radius: 8px; background: var(--text); color: #fff; line-height: 1.4; text-decoration: none; }
 #sea-tip b, #sea-tip span { display: block; font-weight: 400; }
 #sea-tip b { font-size: 1.125rem; }
 #sea-tip span { font-size: .9375rem; color: #e7ddd2; }
 @media (hover: hover) { #sea-tip { pointer-events: none; } }
 [hidden] { display: none !important; }
-#sea-legend { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 16px 20px; margin-top: 20px; }
+#sea-legend { display: grid; align-content: start; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 16px 20px; margin-top: 20px; }
 #sea-legend a, #sea-legend div { position: relative; display: block; padding-left: 22px; color: var(--text); text-decoration: none; }
 #sea-legend i { position: absolute; left: 0; top: .55em; width: 13px; height: 13px; border-radius: 50%; }
 #sea-legend strong { display: block; font-size: 1.5rem; font-weight: 400; line-height: 1.3; }

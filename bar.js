@@ -3,9 +3,11 @@
 (function () {
   "use strict";
   var bar = document.querySelector(".bar"), canvas = document.createElement("canvas"), ctx = canvas.getContext("2d");
-  if (!ctx || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  if (!ctx) return;
+  // For readers who ask for less motion the waves only follow the page, without vibrating or running on.
+  var calm = matchMedia("(prefers-reduced-motion: reduce)");
   var COLOURS = ["#f0d9b0", "#ecd0a0", "#e8c78f", "#e3bb7a", "#deb067", "#d8a354", "#cf9440"], TURN = 2 * Math.PI;
-  var width, scale, travel = scrollY * 0.005, energy = 0, last = scrollY, before = 0, frame = 0;
+  var width, scale, travel = scrollY * 0.0015, energy = 0, last = scrollY, before = 0, frame = 0;
   canvas.className = "strings"; canvas.setAttribute("aria-hidden", "true");
   bar.prepend(canvas); bar.classList.add("live");
 
@@ -20,7 +22,7 @@
     var w = width / scale, shift = 720 - w / 2;
     ctx.clearRect(0, 0, w, 68);
     for (var i = 0; i < 7; i++) {
-      var shake = energy * (0.6 + i * 0.25) * Math.sin(time * 0.03 + i * 0.9);
+      var shake = energy * (0.6 + i * 0.25) * Math.sin(time * 0.018 + i * 0.9);
       ctx.beginPath();
       for (var p = -8; p <= w + 8; p += 8) {
         var x = p + shift;
@@ -31,16 +33,17 @@
     }
   }
   function step(time) {
-    var passed = Math.min(50, time - before), goal = scrollY * 0.005;
+    if (calm.matches) { travel = scrollY * 0.0015; energy = 0; frame = 0; draw(time); return; }
+    var passed = Math.min(50, time - before), goal = scrollY * 0.0015;
     before = time;
-    travel += (goal - travel) * (1 - Math.exp(-passed / 220));
+    travel += (goal - travel) * (1 - Math.exp(-passed / 500));
     energy *= Math.exp(-passed / 550);
     if (energy < 0.02 && Math.abs(goal - travel) < 0.01) { energy = 0; frame = 0; draw(time); return; }
     draw(time);
     frame = requestAnimationFrame(step);
   }
   addEventListener("scroll", function () {
-    energy = Math.min(1, energy + Math.abs(scrollY - last) / 250); last = scrollY;
+    energy = Math.min(0.35, energy + Math.abs(scrollY - last) / 1500); last = scrollY;
     if (!frame) { before = performance.now(); frame = requestAnimationFrame(step); }
   }, { passive: true });
   new ResizeObserver(measure).observe(canvas);

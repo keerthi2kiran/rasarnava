@@ -4,7 +4,9 @@
   var SITE = "https://swarasahitya.rasarnava.org/", data = window.COLLECTION;
   var box = document.getElementById("sea"), canvas = box && box.querySelector("canvas");
   if (!data || !canvas) return;
-  var COLOURS = ["#b5391f", "#00899a", "#c98612", "#7a4fa3", "#5c8f2f"], REST = "#a89a90";
+  // Each view has its own colours, so that a change of view is plain to see. Neighbours stay apart for colour-blind readers too.
+  var COLOURS = [["#b5391f", "#00899a", "#c98612", "#7a4fa3"], ["#1f5a9e", "#d9661f", "#0f8f9c", "#8a6a12", "#c23b78"],
+    ["#6b2f7d", "#d0486a", "#8c2f1b", "#6f8f1a", "#17698c"], ["#1f7a4d"]], REST = "#a89a90";
   // Kannada name, English name, link. The last group of a view is everything else.
   var VIEWS = [
     [["ತೆಲುಗು", "Telugu", "lang=Telugu"], ["ಕನ್ನಡ", "Kannada", "lang=Kannada"], ["ಸಂಸ್ಕೃತ", "Sanskrit", "lang=Sanskrit"],
@@ -21,10 +23,10 @@
   var still = matchMedia("(prefers-reduced-motion: reduce)");
   var view = 0, pitch, cells, width, height, now = new Float32Array(2 * n), from, to = new Float32Array(2 * n), grid, chosen = -1, frame, settle, first = true;
   // On phones the page itself visits one composition after another, until a finger takes over.
-  var phone = matchMedia("(hover: none), (max-width: 760px)"), visit, touring = false, turn = 0, ripple = null, rippling = 0;
+  var phone = matchMedia("(hover: none), (max-width: 760px)"), visit, naming, touring = false, cycling = true, PAUSE = 6000, turn = 0, ripple = null, rippling = 0;
 
   function group(i, v) { return +songs[i][4][v]; }
-  function colour(g) { return g === VIEWS[view].length - 1 ? REST : COLOURS[g]; }
+  function colour(g) { return g === VIEWS[view].length - 1 ? REST : COLOURS[view][g]; }
 
   // The surface of the sea: columns of dots whose heights rise and fall like waves.
   function measure() {
@@ -85,7 +87,15 @@
     if (chosen >= 0) {
       ctx.beginPath(); ctx.arc(now[2 * chosen], now[2 * chosen + 1], radius + 3, 0, 6.2832);
       ctx.strokeStyle = "#2a211c"; ctx.lineWidth = 2; ctx.stroke();
+      place();
     }
+  }
+
+  // The name goes with its dot: above it, or below when the page itself chose a dot near the top.
+  function place() {
+    var x = now[2 * chosen] - tip.offsetWidth / 2, y = now[2 * chosen + 1], up = y - tip.offsetHeight - 12;
+    tip.style.left = Math.max(0, Math.min(width - tip.offsetWidth, x)) + "px";
+    tip.style.top = (touring && up < 0 ? y + 14 : up) + "px";
   }
 
   // A ring of waves spreads from the chosen dot.
@@ -116,8 +126,12 @@
     settle = setTimeout(function () { cancelAnimationFrame(frame); now.set(to); draw(); }, 1000);
   }
 
-  function show(v) {
-    view = v; hide();
+  function show(v, keep) {
+    if (!keep) hide();
+    list(v); arrange(); move();
+  }
+  function list(v) {
+    view = v;
     buttons.forEach(function (b, i) { b.setAttribute("aria-pressed", i === v); });
     var counts = VIEWS[v].map(function () { return 0; });
     for (var i = 0; i < n; i++) counts[group(i, v)]++;
@@ -130,8 +144,13 @@
       number.textContent = counts[g].toLocaleString("en-IN"); kn.textContent = item[0]; en.textContent = item[1]; en.lang = "en";
       a.append(dot, number, kn, en); li.append(a); legend.append(li);
     });
-    arrange(); move();
-    if (touring) tour(1400);
+  }
+  // Room for the longest list, so that the page below does not jump when the view changes.
+  function reserve() {
+    var v = view, most = 0;
+    legend.style.minHeight = "";
+    VIEWS.forEach(function (_, i) { list(i); most = Math.max(most, legend.offsetHeight); });
+    legend.style.minHeight = most + "px"; list(v);
   }
 
   function hide() { if (chosen >= 0) { chosen = -1; draw(); } tip.hidden = true; }
@@ -145,34 +164,48 @@
     if (i < 0) hide(); else if (i !== chosen) choose(i);
   }
   function choose(i) {
-    chosen = i; draw();
+    chosen = i;
     var s = songs[i];
     tip.href = SITE + encodeURIComponent(s[0]) + ".html";
     tip.firstElementChild.textContent = s[1];
     tip.lastElementChild.textContent = [data.composers[s[2]], data.ragas[s[3]]].filter(Boolean).join(" · ");
     tip.hidden = false;
-    var x = to[2 * i] - tip.offsetWidth / 2;
-    tip.style.left = Math.max(0, Math.min(width - tip.offsetWidth, x)) + "px";
-    tip.style.top = to[2 * i + 1] - tip.offsetHeight - 12 + "px";
+    draw();
   }
-  // The next stop: a composition of the next group, low enough for its name to fit above it.
-  function tour(wait) {
+  // While the dots are in view the page regroups them every six seconds, time enough to read the list, until the reader picks a view.
+  // On phones it also names a composition in each view.
+  function run(wait) {
     clearTimeout(visit); touring = true;
     visit = setTimeout(function () {
-      var groups = VIEWS[view].length, found = [];
-      for (var k = 0; k < groups && !found.length; k++) {
-        turn = (turn + 1) % groups;
-        for (var i = 0; i < n; i++) if (group(i, view) === turn && to[2 * i + 1] > height * 0.4) found.push(i);
-      }
-      if (found.length) { var next = found[Math.floor(Math.random() * found.length)]; choose(next); spread(next); }
-      tour(3200);
+      if (cycling) {
+        show((view + 1) % VIEWS.length, true);
+        if (phone.matches) nameAfter(still.matches ? 0 : 850);
+        run(PAUSE);
+      } else if (phone.matches) { name(); run(5000); }
     }, wait);
   }
-  function stop() { clearTimeout(visit); touring = false; }
+  function nameAfter(wait) { clearTimeout(naming); naming = setTimeout(name, wait); }
+  // A composition of the next group, low enough for its name to fit above it.
+  function name() {
+    var groups = VIEWS[view].length, found = [];
+    for (var k = 0; k < groups && !found.length; k++) {
+      turn = (turn + 1) % groups;
+      for (var i = 0; i < n; i++) if (group(i, view) === turn && to[2 * i + 1] > height * 0.4) found.push(i);
+    }
+    if (found.length) { var next = found[Math.floor(Math.random() * found.length)]; choose(next); spread(next); }
+  }
+  function stop() { clearTimeout(visit); clearTimeout(naming); touring = false; }
   // It starts when the dots come into view, and again when the reader returns to them.
+  var visible = false;
   new IntersectionObserver(function (entries) {
-    if (entries[entries.length - 1].isIntersecting) { if (phone.matches && !still.matches) tour(700); } else stop();
-  }, { threshold: 0.35 }).observe(box);
+    visible = entries[entries.length - 1].isIntersecting;
+    if (!visible) stop();
+    else if (cycling) { run(PAUSE); if (phone.matches) nameAfter(900); }
+    else run(700);
+  }, { threshold: 0.25 }).observe(box);
+  // A mouse on the dots holds the view still.
+  canvas.addEventListener("pointerenter", function (e) { if (e.pointerType === "mouse") stop(); });
+  canvas.addEventListener("pointerleave", function (e) { if (e.pointerType === "mouse" && visible) run(PAUSE); });
 
   // A finger sliding sideways shows each composition it passes, also when it starts on a name.
   var finger = null, slid = false;
@@ -199,8 +232,9 @@
     var i = find(e);
     if (i >= 0) location.href = SITE + encodeURIComponent(songs[i][0]) + ".html";
   });
-  buttons.forEach(function (b, i) { b.addEventListener("click", function () { if (view !== i) show(i); }); });
-  new ResizeObserver(function () { if (box.clientWidth !== width) { first = true; hide(); measure(); arrange(); move(); } }).observe(box);
+  buttons.forEach(function (b, i) { b.addEventListener("click", function () { cycling = false; stop(); if (view !== i) show(i); if (visible) run(1400); }); });
+  new ResizeObserver(function () { if (box.clientWidth !== width) { first = true; hide(); measure(); reserve(); arrange(); move(); } }).observe(box);
   box.hidden = false; document.getElementById("sea-views").hidden = false;
-  measure(); show(0);
+  measure(); reserve(); show(0);
+  if (document.fonts) document.fonts.ready.then(reserve);
 })();
