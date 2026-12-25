@@ -83,7 +83,14 @@ footer .credit { flex-basis: 100%; font-size: .875rem; color: var(--muted); }
 @media (max-width: 760px) {
   nav { gap: 0 18px; font-size: 1rem; }
   .intro { grid-template-columns: minmax(0, 1fr); }
-  .films { grid-template-columns: minmax(0, 1fr); }
+  /* One row per section, swiped sideways; the next tile shows at the edge. */
+  .films { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: min(66vw, 300px); gap: 14px; margin: 18px -20px 0; padding: 4px 20px 8px;
+    overflow-x: auto; scroll-snap-type: x proximity; scroll-padding-inline: 20px; overscroll-behavior-x: contain; scrollbar-width: none; }
+  .films::-webkit-scrollbar { display: none; }
+  .films li { scroll-snap-align: start; }
+  .films b { font-size: 1.125rem; }
+  .films span { display: block; font-size: .9375rem; line-height: 1.4; }
+  section { padding-block: 28px; }
   .totals { display: grid; grid-template-columns: 1fr 1fr; gap: 20px 16px; }
   #sea-legend, .books { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
