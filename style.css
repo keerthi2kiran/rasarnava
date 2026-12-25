@@ -44,7 +44,13 @@ h2 span { display: block; margin-top: 4px; font-size: 1.125rem !important; color
 .films a:hover b { text-decoration: underline; }
 /* The last tile of a swiped row; wider screens have the link beside the heading instead. */
 .end { display: none; }
-#paatha, #gaanayaana { padding-top: 0; }
+#paatha, #gaanayaana, #bhagavata { padding-top: 0; }
+/* A single film stands beside its text, as wide as the films of the other rows. */
+@media (min-width: 761px) {
+  #bhagavata { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; }
+  #bhagavata .intro { grid-column: span 2; grid-template-columns: minmax(0, 1fr); align-content: start; }
+  #bhagavata .films { grid-template-columns: minmax(0, 1fr); margin: 0; }
+}
 
 .band { background: var(--accent-soft); }
 .totals, #sea-legend, .books { margin: 0; padding: 0; list-style: none; }
