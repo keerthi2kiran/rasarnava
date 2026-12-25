@@ -20,6 +20,8 @@
   var buttons = [].slice.call(document.querySelectorAll("#sea-views button"));
   var still = matchMedia("(prefers-reduced-motion: reduce)");
   var view = 0, pitch, cells, width, height, now = new Float32Array(2 * n), from, to = new Float32Array(2 * n), grid, chosen = -1, frame, settle, first = true;
+  // On phones the page itself visits one composition after another, until a finger takes over.
+  var phone = matchMedia("(hover: none), (max-width: 760px)"), visit, touring = false, turn = 0, ripple = null, rippling = 0;
 
   function group(i, v) { return +songs[i][4][v]; }
   function colour(g) { return g === VIEWS[view].length - 1 ? REST : COLOURS[g]; }
@@ -64,13 +66,19 @@
 
   function draw() {
     ctx.clearRect(0, 0, width, height);
-    var radius = pitch * 0.37;
+    var radius = pitch * 0.37, front = 0, fade = 0;
+    if (ripple) { front = ripple.age * 0.26; fade = 1 - ripple.age / 1100; }
     for (var g = 0; g < VIEWS[view].length; g++) {
       ctx.fillStyle = colour(g);
       ctx.beginPath();
       for (var i = 0; i < n; i++) if (group(i, view) === g) {
-        ctx.moveTo(now[2 * i] + radius, now[2 * i + 1]);
-        ctx.arc(now[2 * i], now[2 * i + 1], radius, 0, 6.2832);
+        var x = now[2 * i], y = now[2 * i + 1], size = radius;
+        if (ripple) {
+          var off = (Math.hypot(x - ripple.x, y - ripple.y) - front) / 20;
+          if (off > -2.5 && off < 2.5) { var lift = fade * Math.exp(-off * off); y -= 6 * lift; size += pitch * 0.16 * lift; }
+        }
+        ctx.moveTo(x + size, y);
+        ctx.arc(x, y, size, 0, 6.2832);
       }
       ctx.fill();
     }
@@ -78,6 +86,19 @@
       ctx.beginPath(); ctx.arc(now[2 * chosen], now[2 * chosen + 1], radius + 3, 0, 6.2832);
       ctx.strokeStyle = "#2a211c"; ctx.lineWidth = 2; ctx.stroke();
     }
+  }
+
+  // A ring of waves spreads from the chosen dot.
+  function spread(i) {
+    if (still.matches) return;
+    var start = performance.now();
+    cancelAnimationFrame(rippling);
+    ripple = { x: to[2 * i], y: to[2 * i + 1], age: 0 };
+    rippling = requestAnimationFrame(function step(time) {
+      ripple.age = Math.max(0, time - start);
+      if (ripple.age < 1100) rippling = requestAnimationFrame(step); else ripple = null;
+      draw();
+    });
   }
 
   function move() {
@@ -110,6 +131,7 @@
       a.append(dot, number, kn, en); li.append(a); legend.append(li);
     });
     arrange(); move();
+    if (touring) tour(1400);
   }
 
   function hide() { if (chosen >= 0) { chosen = -1; draw(); } tip.hidden = true; }
@@ -120,8 +142,9 @@
   }
   function point(event) {
     var i = find(event);
-    if (i < 0) { hide(); return; }
-    if (i === chosen) return;
+    if (i < 0) hide(); else if (i !== chosen) choose(i);
+  }
+  function choose(i) {
     chosen = i; draw();
     var s = songs[i];
     tip.href = SITE + encodeURIComponent(s[0]) + ".html";
@@ -132,11 +155,47 @@
     tip.style.left = Math.max(0, Math.min(width - tip.offsetWidth, x)) + "px";
     tip.style.top = to[2 * i + 1] - tip.offsetHeight - 12 + "px";
   }
+  // The next stop: a composition of the next group, low enough for its name to fit above it.
+  function tour(wait) {
+    clearTimeout(visit); touring = true;
+    visit = setTimeout(function () {
+      var groups = VIEWS[view].length, found = [];
+      for (var k = 0; k < groups && !found.length; k++) {
+        turn = (turn + 1) % groups;
+        for (var i = 0; i < n; i++) if (group(i, view) === turn && to[2 * i + 1] > height * 0.4) found.push(i);
+      }
+      if (found.length) { var next = found[Math.floor(Math.random() * found.length)]; choose(next); spread(next); }
+      tour(3200);
+    }, wait);
+  }
+  function stop() { clearTimeout(visit); touring = false; }
+  // It starts when the dots come into view, and again when the reader returns to them.
+  new IntersectionObserver(function (entries) {
+    if (entries[entries.length - 1].isIntersecting) { if (phone.matches && !still.matches) tour(700); } else stop();
+  }, { threshold: 0.35 }).observe(box);
+
+  // A finger sliding sideways shows each composition it passes, also when it starts on a name.
+  var finger = null, slid = false;
+  box.addEventListener("pointerdown", function (e) {
+    slid = false;
+    finger = e.pointerType === "mouse" ? null : { x: e.clientX, y: e.clientY, on: false };
+    if (finger && tip.contains(e.target)) stop();
+  });
+  box.addEventListener("pointermove", function (e) {
+    if (!finger || e.pointerType === "mouse") return;
+    var dx = Math.abs(e.clientX - finger.x), dy = Math.abs(e.clientY - finger.y);
+    if (!finger.on && dx > 6 && dx > dy) { finger.on = slid = true; stop(); box.setPointerCapture(e.pointerId); }
+    if (finger.on) point(e);
+  });
+  ["pointerup", "pointercancel"].forEach(function (name) { box.addEventListener(name, function () { finger = null; }); });
+  // The end of a slide is not a tap.
+  box.addEventListener("click", function (e) { if (slid) { slid = false; e.preventDefault(); e.stopPropagation(); } }, true);
+
   // A mouse shows the name on hover and opens the song on a click; a finger shows the name, which is then a link.
   canvas.addEventListener("pointermove", function (e) { if (e.pointerType === "mouse") point(e); });
   canvas.addEventListener("pointerleave", function (e) { if (e.pointerType === "mouse") hide(); });
   canvas.addEventListener("click", function (e) {
-    if (e.pointerType && e.pointerType !== "mouse") { point(e); return; }
+    if (e.pointerType && e.pointerType !== "mouse") { stop(); point(e); if (chosen >= 0) spread(chosen); return; }
     var i = find(e);
     if (i >= 0) location.href = SITE + encodeURIComponent(songs[i][0]) + ".html";
   });
